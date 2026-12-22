@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>Грибной мирок</title>
+<meta name="claude:search" content="Мобильная игра про выращивание странного инопланетного гриба. Гриб растёт через одиннадцать стадий и становится деревом. Можно выбирать место действия: сад, лаборатория, библиотека, маленькая планета, холодильник с плесенью, кладбище, пещера. Декор перетаскивается пальцем. Друзья заходят в гости и поливают. Похожа на ёлочку из ВКонтакте.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap">
+<style>
+:root{color-scheme:dark;--card:#101a2e;--ink:#eaf4ff;--mute:#7f97bd;--a:#5ef0d0;--a2:#7a5cff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;min-height:100vh;background:radial-gradient(100% 60% at 50% 0,#17294d,#070b16 70%) fixed;color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:460px;margin:0 auto;padding:6px 14px 40px}
+.hd{display:flex;align-items:center;gap:8px;padding:8px 14px;max-width:460px;margin:0 auto}
+.t,.who,.st,h2{font-family:"Russo One",system-ui,sans-serif;font-weight:400}
+.t{font-size:19px;margin-right:auto}
+.card{background:var(--card);border:1px solid #243a63;border-radius:20px;padding:14px;margin:10px 0;box-shadow:0 0 30px #5ef0d014}
+.who{font-size:16px;color:var(--a);margin-bottom:8px}
+.stage{aspect-ratio:5/6;border:1px solid #243a63;border-radius:16px;background:#0a1020;overflow:hidden}
+.stage svg{display:block;width:100%;height:100%}
+.fl{animation:fl 3.2s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-5px)}}
+.sp{animation:tw 2.2s ease-in-out infinite}
+@keyframes tw{50%{opacity:.3}}
+.st{text-align:center;font-size:19px;margin:12px 0 2px}
+.sub{text-align:center;color:var(--mute);margin:0 0 8px}
+.bar{height:10px;border-radius:9px;background:#0a1020;border:1px solid #243a63;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--a),var(--a2));border-radius:9px;transition:width .5s;box-shadow:0 0 10px var(--a)}
+.row{display:flex;gap:10px;margin-top:12px}
+.btn{flex:1;border:0;border-radius:14px;padding:13px 8px;font:inherit;font-weight:800;color:#06101f;background:linear-gradient(135deg,var(--a),#8fa8ff);min-height:52px;cursor:pointer}
+.btn.alt{background:#1c2c4d;color:var(--ink);border:1px solid #2f4a7d}
+.btn:disabled{opacity:.45}
+.btn:active:not(:disabled){transform:scale(.97)}
+.pal{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.pal button{height:64px;border-radius:14px;border:1px solid #2f4a7d;background:#16233f;cursor:pointer;padding:4px}
+.pal svg{width:100%;height:100%}.pal button.locb{height:auto;padding:12px;color:var(--ink);font:inherit;font-weight:700}.pal button.on{border-color:var(--a);box-shadow:0 0 10px #5ef0d055}.log{margin:6px 2px 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}.log li{padding:6px 0;border-top:1px solid #243a63}.log b{color:var(--ink);font-weight:600}.chg{text-align:center;margin:10px 0 0;color:#ffe9a0}.it{touch-action:none;cursor:grab}.stage{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pl{grid-column:1/-1;color:var(--mute);font-size:13px;margin:2px 2px -2px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border:1px solid #243a63;border-radius:16px;background:#14213b;color:var(--ink);padding:8px;font:inherit;text-align:center;cursor:pointer}
+.tile svg{width:70px;height:78px}
+.tile b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile small{color:var(--mute)}
+h2{font-size:15px;margin:20px 4px 0;color:var(--a)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;border:1px solid var(--a2);padding:10px 16px;border-radius:14px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%;text-align:center}
+#toast.on{opacity:1}
+p.m{color:var(--mute);text-align:center}
+</style></head>
+<body>
+<div class="hd"><span class="t">🍄 Грибной мирок</span></div>
+<div class="wrap" style="padding-bottom:0"><button class="btn alt" id="inv" hidden style="width:100%">👥 Позвать друзей</button></div>
+<div class="wrap" id="app"><p class="m">Подключаюсь к садику…</p></div>
+<div id="toast"></div>
+<script>
+const CFG={URL:'https://ilwtlmwckjamjbfgohnj.supabase.co',KEY:'sb_publishable_BMlwjb-Pz_ehgSjT6ABzwg_U4PQ8Xa3',BOT_LINK:''}; // см. README: адрес Supabase, ключ anon и ссылка на твоё Mini App https://t.me/ИМЯ_БОТА/КОРОТКОЕ_ИМЯ
+let NAME='Гость',CHAT='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COOL=30*60*1000,PER=2,LANE={g:8,s:4};
+const SP=[
+ {n:'Пламенник',cap:['#ffe14a','#ff6a1a'],stem:['#ff6fb5','#8a1f7a'],glow:'#ffb347',shape:'dome',x:'drip',b:8},
+ {n:'Колокольчик',cap:['#9ff0ff','#2b6bff'],stem:['#ff7fd8','#7a2a9c'],glow:'#6fd8ff',shape:'bell',x:'curl',b:-10},
+ {n:'Фея',cap:['#ff7fd8','#b0207e'],stem:['#fff07a','#ffa81a'],glow:'#ff8fe0',shape:'cone',x:'',b:6},
+ {n:'Медуза',cap:['#c4ff4a','#2f9d3a'],stem:['#ffb86a','#e0481f'],glow:'#c8ff5a',shape:'dome',x:'strand',b:12},
+ {n:'Пузырь',cap:['#d6f7ff','#6fb7ff'],stem:['#ff6fb5','#8f1f6a'],glow:'#8fe8ff',shape:'sphere',x:'vein',b:-6},
+ {n:'Спиральник',cap:['#ffa86a','#d03a4a'],stem:['#d4a0ff','#6a3fd0'],glow:'#e0a0ff',shape:'spire',x:'ring',b:14}];
+const ST=[[0,'Споры'],[2,'Нити грибницы'],[5,'Бугорок'],[9,'Росточек'],[14,'Подросток'],[20,'Шляпка раскрылась'],[28,'Взрослый гриб'],[38,'Появился малыш'],[50,'Семейка'],[65,'Ветвится как дерево'],[85,'Гриб-дерево']];
+function defs(){
+  let o='<svg width="0" height="0" style="position:absolute"><defs>';
+  SP.forEach((S,i)=>{o+=`<linearGradient id="cg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${S.cap[0]}"/><stop offset="1" stop-color="${S.cap[1]}"/></linearGradient><linearGradient id="sg${i}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${S.stem[0]}"/><stop offset="1" stop-color="${S.stem[1]}"/></linearGradient>`});
+  o+='<linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f1c38"/><stop offset="1" stop-color="#09101f"/></linearGradient><linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16233f"/><stop offset="1" stop-color="#070b16"/></linearGradient><linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8f3ff" stop-opacity=".5"/><stop offset="1" stop-color="#d8f3ff" stop-opacity="0"/></linearGradient>'+G2.map(a=>`<linearGradient id="${a[0]}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a[1]}"/><stop offset="1" stop-color="${a[2]}"/></linearGradient>`).join('')+'</defs></svg>';
+  document.body.insertAdjacentHTML('afterbegin',o);
+}
+function cap(si,cw,ch){
+  const S=SP[si],sh=S.shape,top=-ch*2.4;let d,o='';
+  if(sh=='cone')d=`M${-cw} 0Q${-cw*.4} ${-ch*1.3} ${cw*.1} ${top}Q${cw*.5} ${-ch*1.2} ${cw} 0Q0 ${ch*.35} ${-cw} 0z`;
+  else if(sh=='bell')d=`M0 ${top}C${cw*1.1} ${-ch*1.8} ${cw*.9} ${-ch*.2} ${cw*.5} 0Q0 ${ch*.3} ${-cw*.5} 0C${-cw*.9} ${-ch*.2} ${-cw*1.1} ${-ch*1.8} 0 ${top}z`;
+  else if(sh=='sphere'){const r=cw*.75;d=`M${-r} ${-r}a${r} ${r} 0 1 1 ${2*r} 0a${r} ${r} 0 1 1 ${-2*r} 0z`;o=`<path d="${d}" transform="translate(0 ${r})" fill="none"/>`;d=`M${-r} ${-r}a${r} ${r} 0 1 1 ${2*r} 0a${r} ${r} 0 1 1 ${-2*r} 0z`;}
+  else if(sh=='spire')d=`M${-cw*.8} 0Q${-cw*.9} ${-ch*1.2} ${-cw*.1} ${top*1.15}Q${cw*.7} ${-ch*1.3} ${cw*.8} 0Q0 ${ch*.3} ${-cw*.8} 0z`;
+  else d=`M${-cw} 0Q${-cw} ${-ch*1.7} 0 ${-ch*1.7}Q${cw} ${-ch*1.7} ${cw} 0Q0 ${ch*.4} ${-cw} 0z`;
+  o=`<path d="${d}" fill="url(#cg${si})"${sh=='sphere'?' fill-opacity=".8"':''} stroke="#fff" stroke-opacity=".4" stroke-width="1"/>`;
+  if(S.x=='drip')[-.6,0,.55].forEach((k,i)=>{const l=ch*(.5+i*.25);o+=`<path d="M${k*cw} ${ch*.1}v${l}" stroke="#ffe27a" stroke-width="1.6"/><circle cx="${k*cw}" cy="${ch*.1+l}" r="${cw*.07+1}" fill="#ffe27a" class="sp"/>`});
+  if(S.x=='strand'){for(let k=-4;k<=4;k++){const l=ch*(.6+(k&1?.5:.1)),x=k*cw*.24;o+=`<path d="M${x} ${ch*.1}v${l}" stroke="#d6ff7a" stroke-opacity=".7"/><circle cx="${x}" cy="${ch*.1+l}" r="1.6" fill="#f0ffb0" class="sp"/>`}
+    o+=[[-.5,-.8],[.3,-1.2],[.6,-.5],[-.1,-.4]].map(a=>`<circle cx="${a[0]*cw}" cy="${a[1]*ch}" r="${cw*.1}" fill="#2f9d3a" opacity=".6"/>`).join('')}
+  if(S.x=='vein')for(let k=-3;k<=3;k++)o+=`<path d="M0 ${-cw*.1}Q${k*cw*.35} ${-cw*.7} ${k*cw*.42} ${-cw*1.35}" stroke="#ff5fb0" stroke-opacity=".65" fill="none"/>`;
+  if(S.x=='ring')[.25,.5,.72].forEach(t=>o+=`<ellipse cy="${top*t}" rx="${cw*(.85-.6*t)}" ry="${ch*.12}" fill="none" stroke="#ffd6f5" stroke-width="2"/>`);
+  if(S.x=='curl')o+=`<path d="M0 ${top}q${cw*.3} ${-ch*.5} ${cw*.5} ${-ch*.2}q${-cw*.1} ${ch*.3} ${-cw*.25} ${ch*.1}" stroke="#ff9fe8" stroke-width="2" fill="none"/>`;
+  const gy=sh=='sphere'?-cw*1.2:-ch*.9;
+  return o+`<ellipse cx="${-cw*.35}" cy="${gy}" rx="${cw*.22}" ry="${ch*.28}" fill="#fff" opacity=".35"/>`;
+}
+function stem(si,h,w,b){return `<path d="M${-w*1.5} 0C${-w+b} ${-h*.2} ${-w*.6-b} ${-h*.7} ${-w*.55} ${-h}L${w*.55} ${-h}C${w*.6-b} ${-h*.7} ${w+b} ${-h*.2} ${w*1.5} 0Z" fill="url(#sg${si})" stroke="#fff" stroke-opacity=".25"/>`}
+function mush(si,h,cw,ch){const w=Math.max(2.5,cw*.28);return stem(si,h,w,SP[si].b*h/80)+`<g transform="translate(0 ${-h})">${cap(si,cw,ch)}</g>`}
+const BR=[[.38,-1,34,30,.45],[.5,1,38,38,.45],[.62,-1,40,52,.42],[.72,1,34,64,.4],[.28,1,30,20,.4]];
+function tree(si,g){
+  const S=SP[si],t=Math.min(1,(g-65)/40),h=84+t*34,w=9+t*5,cw=47+t*8,ch=29+t*4,n=g>=85?5:3;let o='';
+  [-1,1].forEach(l=>o+=`<path d="M0 0Q${l*18} 3 ${l*36} -5M0 0Q${l*10} 7 ${l*26} 9" stroke="${S.stem[1]}" stroke-width="5" fill="none" stroke-linecap="round"/>`);
+  for(let i=0;i<n;i++){const b=BR[i],x=b[1]*b[2],y=-h*b[0]-b[3];
+    o+=`<path d="M0 ${-h*b[0]}Q${x*.8} ${-h*b[0]-4} ${x} ${y}" stroke="${S.stem[1]}" stroke-width="${5-i*.4}" fill="none" stroke-linecap="round"/><g transform="translate(${x} ${y}) rotate(${b[1]*22}) scale(${b[4]})">${cap(si,cw,ch)}</g>`}
+  return o+mush(si,h,cw,ch).replace(/^/,'');
+}
+const stage=g=>ST.reduce((s,x,i)=>g>=x[0]?i:s,0);
+const BP=[[72,202,.3],[128,202,.28],[84,203,.2],[116,203,.2],[62,203,.16],[138,203,.16]];
+const FP=[[40,150],[160,160],[70,90],[135,110],[100,60],[55,180],[150,70]];
+function labBg(){
+  let o='<rect width="200" height="240" fill="url(#wall)"/><path d="M0 40H200M0 80H200M0 120H200M0 160H200M40 0V200M80 0V200M120 0V200M160 0V200" stroke="#18284a" stroke-width=".7"/>';
+  o+='<path d="M0 14H200" stroke="#25395f" stroke-width="9"/><path d="M26 14V44M168 14V30" stroke="#25395f" stroke-width="5"/><circle cx="26" cy="44" r="4" fill="#5ef0d0" class="sp"/><circle cx="168" cy="30" r="4" fill="#ff5fb0" class="sp"/>';
+  o+='<path d="M96 18l-6 12h20l-6-12z" fill="#31456e"/><path d="M90 30L50 200H150L110 30z" fill="url(#cone)" opacity=".5"/>';
+  o+='<rect x="6" y="96" width="54" height="4" fill="#31456e"/>';
+  [[16,'#7dff8a'],[32,'#ff7fd8'],[48,'#ffe14a']].forEach(a=>o+=`<g transform="translate(${a[0]} 96)"><path d="M-3-15h6v7l6 8h-18l6-8z" fill="${a[1]}" fill-opacity=".85"/><circle cy="-6" r="10" fill="${a[1]}" opacity=".15" class="sp"/></g>`);
+  o+='<rect x="146" y="68" width="48" height="34" rx="3" fill="#0a1325" stroke="#31456e" stroke-width="2"/><path d="M150 94l8-8 8 4 8-12 8 6 8-10 6 4" stroke="#5ef0d0" fill="none" stroke-width="1.5"/>';
+  o+='<path d="M0 200H200V240H0z" fill="url(#floor)"/><path d="M0 200H200M-60 240L80 200M20 240L92 200M100 240L100 200M180 240L108 200M260 240L120 200" stroke="#223559" stroke-width=".8"/>';
+  return o+'<path d="M56 201h88l-9 21H65z" fill="#243659" stroke="#4a6396"/><ellipse cx="100" cy="201" rx="44" ry="5" fill="#1a1236"/><circle cx="76" cy="200" r="1.5" fill="#5ef0d0" class="sp"/><circle cx="122" cy="200.5" r="1.3" fill="#ff7fd8" class="sp"/>';
+}
+const hash=(i,m)=>(Math.imul(i+7,2654435761)>>>0)%m;
+const SCL=1.1,GY=212;
+const BK=['#b3203f','#2b6bff','#ffd23f','#2fa99a','#8a4fd0','#e0701a','#3a8f3a'];
+const petals=c=>[0,72,144,216,288].map(a=>`<circle cy="-6" r="5" fill="${c}" transform="rotate(${a})"/>`).join('');
+const ITEMS={
+ lantern:{sc:'*',y:'s',n:'Фонарик',s:'<g class="fl"><circle r="16" fill="#ffd23f" opacity=".25" class="sp"/><rect x="-6" y="-9" width="12" height="16" rx="6" fill="#ffd23f"/><path d="M-3-9v-5h6v5" stroke="#6f86b3" fill="none" stroke-width="2"/></g>'},
+ orb:{sc:'*',y:'s',n:'Светошар',s:'<g class="fl"><circle r="15" fill="#5ef0d0" opacity=".25" class="sp"/><circle r="7" fill="#c8fff0"/><circle r="9.5" fill="none" stroke="#5ef0d0" stroke-opacity=".7"/></g>'},
+ jelly:{sc:'*',y:'s',n:'Медузка',s:'<g class="fl"><circle cy="-6" r="16" fill="#ff7fd8" opacity=".2" class="sp"/><path d="M-10 0Q-10-14 0-14Q10-14 10 0z" fill="#ff7fd8" fill-opacity=".85"/><path d="M-6 0q-2 7 0 12M0 0q2 8 0 14M6 0q-2 7 0 11" stroke="#ffc0ee" fill="none" stroke-width="1.4"/></g>'},
+ gshroom:{sc:'*',y:'g',n:'Люмишки',s:'<circle cy="-8" r="18" fill="#5ef0d0" opacity=".2" class="sp"/><path d="M-2 0v-10M8 0v-6M-10 0v-5" stroke="#e8fff8" stroke-width="2.5"/><ellipse cx="-2" cy="-11" rx="8" ry="5" fill="#5ef0d0"/><ellipse cx="8" cy="-7" rx="5" ry="3.5" fill="#ff7fd8"/><ellipse cx="-10" cy="-6" rx="4" ry="3" fill="#ffe14a"/>'},
+ crystal:{sc:'*',y:'g',n:'Кристалл',s:'<circle cy="-18" r="20" fill="#9a7dff" opacity=".25" class="sp"/><path d="M-3 0L-11-12L-6-32L2-34L7-14z" fill="#9a7dff"/><path d="M5 0L2-12L8-24L13-10L12 0z" fill="#5ef0d0"/>'},
+ flower:{sc:'garden',y:'g',n:'Цветок',s:'<path d="M0 0v-22" stroke="#4fbf6a" stroke-width="2.5"/><path d="M0-8q8-2 8-8q-8 0-8 8" fill="#4fbf6a"/><g transform="translate(0 -26)">'+petals('#ff7fd8')+'<circle r="3.5" fill="#ffe14a"/></g>'},
+ stone:{sc:'garden',y:'g',n:'Камень',s:'<path d="M-14 0Q-15-14-4-16Q10-18 14-6Q16 0 14 0z" fill="#6b7a8f"/><path d="M-12-8Q-4-14 6-12" stroke="#7dff8a" stroke-width="3" fill="none"/>'},
+ butterfly:{sc:'garden',y:'s',n:'Бабочка',s:'<g class="fl"><ellipse cx="-6" cy="-3" rx="6" ry="8" fill="#5ef0d0"/><ellipse cx="6" cy="-3" rx="6" ry="8" fill="#ff7fd8"/><ellipse cx="-4" cy="6" rx="4" ry="5" fill="#8fa8ff"/><ellipse cx="4" cy="6" rx="4" ry="5" fill="#ffd23f"/><path d="M0-8V9" stroke="#08040f" stroke-width="2"/></g>'},
+ bush:{sc:'garden',y:'g',n:'Кустик',s:'<circle cx="-8" cy="-8" r="9" fill="#2f9d5a"/><circle cx="7" cy="-9" r="10" fill="#3dbd6a"/><circle cx="0" cy="-16" r="8" fill="#52d27c"/><circle cx="-4" cy="-6" r="2" fill="#ff4d6d"/><circle cx="8" cy="-12" r="2" fill="#ff4d6d"/>'},
+ flask:{sc:'lab',y:'g',n:'Колба',s:'<circle cy="-12" r="17" fill="#7dff8a" opacity=".25" class="sp"/><path d="M-4-30h8v10l10 17a5 5 0 0 1-4 8h-20a5 5 0 0 1-4-8l10-17z" fill="#7dff8a" fill-opacity=".85" stroke="#d6fff0" stroke-opacity=".7"/>'},
+ tubes:{sc:'lab',y:'g',n:'Пробирки',s:'<circle cy="-14" r="18" fill="#ff7fd8" opacity=".18" class="sp"/><rect x="-14" y="-4" width="28" height="4" rx="1" fill="#31456e"/><rect x="-12" y="-28" width="7" height="26" rx="3.5" fill="#ff5fb0"/><rect x="-3.5" y="-22" width="7" height="20" rx="3.5" fill="#5ef0d0"/><rect x="5" y="-26" width="7" height="24" rx="3.5" fill="#ffe14a"/>'},
+ barrel:{sc:'lab',y:'g',n:'Бочка',s:'<rect x="-10" y="-26" width="20" height="26" rx="3" fill="#3b4a66"/><path d="M-10-18h20M-10-9h20" stroke="#ffe14a" stroke-width="3"/><ellipse cy="-26" rx="10" ry="3" fill="#7dff8a" class="sp"/>'},
+ lamp:{sc:'lab',y:'g',n:'Лампа',s:'<path d="M0 0v-6M-8 0h16M0-6L10-26" stroke="#6f86b3" stroke-width="3"/><path d="M4-34l12 6l-6 8z" fill="#8fa8ff"/><path d="M10-24L30 0H-4z" fill="#fff6a8" opacity=".2" class="sp"/>'},
+ books:{sc:'library',y:'g',n:'Книги',s:'<rect x="-14" y="-7" width="28" height="7" fill="#b3203f"/><rect x="-11" y="-14" width="24" height="7" fill="#2b6bff"/><rect x="-13" y="-21" width="26" height="7" fill="#ffd23f" transform="rotate(-4)"/><path d="M-14-3.5h28" stroke="#fff" stroke-opacity=".5"/>'},
+ candle:{sc:'library',y:'g',n:'Свеча',s:'<circle cy="-22" r="14" fill="#ffb347" opacity=".3" class="sp"/><rect x="-4" y="-14" width="8" height="14" fill="#f1ecf8"/><path d="M0-27Q-4-21 0-16Q4-21 0-27z" fill="#ffb347"/>'},
+ globe:{sc:'library',y:'g',n:'Глобус',s:'<circle cy="-18" r="12" fill="#3a8fff"/><path d="M-6-22q4-6 8 0q-2 6-6 4z" fill="#7dff8a"/><path d="M-8 0h16M0 0v-6M-13-18a13 13 0 0 0 26 0" stroke="#c9a36b" stroke-width="2.5" fill="none"/>'},
+ hourglass:{sc:'library',y:'g',n:'Песочные часы',s:'<path d="M-8-30h16M-8 0h16M-7-30q0 12 7 15q7-3 7-15M-7 0q0-12 7-15q7 3 7 15" stroke="#c9a36b" stroke-width="2.5" fill="none"/><path d="M-5-2q5-6 10 0z" fill="#ffd23f"/>'},
+ rose:{sc:'planet',y:'g',n:'Роза под куполом',s:'<path d="M-10 0V-18Q-10-34 0-34Q10-34 10-18V0z" fill="#bfe8ff" fill-opacity=".25" stroke="#bfe8ff" stroke-opacity=".7"/><path d="M0-2v-14" stroke="#4fbf6a" stroke-width="2"/><circle cy="-20" r="5" fill="#ff3f6e"/><circle cy="-20" r="2" fill="#ff9fb8"/>'},
+ volcano:{sc:'planet',y:'g',n:'Вулканчик',s:'<path d="M-16 0L-5-22H5L16 0z" fill="#6a4a5a"/><path d="M-5-22Q0-17 5-22z" fill="#ff7a1a"/><circle cx="-2" cy="-28" r="3" fill="#ff7a1a" class="sp"/><circle cx="4" cy="-33" r="2" fill="#ffb347" class="sp"/>'},
+ star:{sc:'planet',y:'s',n:'Звезда',s:'<g class="fl"><circle r="16" fill="#ffe14a" opacity=".25" class="sp"/><path d="M0-12L3.5-4L12-3L5.5 3L7.5 12L0 7.5L-7.5 12L-5.5 3L-12-3L-3.5-4z" fill="#ffe14a"/></g>'},
+ baobab:{sc:'planet',y:'g',n:'Баобабик',s:'<path d="M-6 0Q-9-14-4-22H4Q9-14 6 0z" fill="#8a5a3a"/><circle cx="-8" cy="-25" r="7" fill="#3dbd6a"/><circle cx="8" cy="-25" r="7" fill="#52d27c"/><circle cy="-30" r="7" fill="#3dbd6a"/>'},
+ jar:{sc:'fridge',y:'g',n:'Банка',s:'<rect x="-9" y="-24" width="18" height="24" rx="4" fill="#9fd89a" fill-opacity=".5" stroke="#fff" stroke-opacity=".7"/><rect x="-10" y="-28" width="20" height="5" rx="2" fill="#c9d2dd"/><circle cx="-3" cy="-12" r="4" fill="#4a7a3a"/><circle cx="4" cy="-8" r="3" fill="#6ab04c"/>'},
+ cheese:{sc:'fridge',y:'g',n:'Сыр с плесенью',s:'<path d="M-14 0V-10L10-18L14 0z" fill="#ffd23f"/><circle cx="-4" cy="-6" r="2.5" fill="#e8a800"/><circle cx="6" cy="-8" r="2" fill="#e8a800"/><circle cx="3" cy="-14" r="3" fill="#6ab04c"/><circle cx="-6" cy="-10" r="2" fill="#4a7a3a"/>'},
+ tomato:{sc:'fridge',y:'g',n:'Помидор',s:'<circle cy="-10" r="10" fill="#d93a3a"/><path d="M-5-19l5 3l5-3" stroke="#4fbf6a" stroke-width="2.5" fill="none"/><circle cx="-3" cy="-8" r="4" fill="#9ab06a" opacity=".85"/><circle cx="4" cy="-13" r="2.5" fill="#cfd8a0"/>'},
+ egg:{sc:'fridge',y:'g',n:'Яйцо',s:'<ellipse cy="-11" rx="7.5" ry="10" fill="#f4ecd8"/><circle cx="2" cy="-8" r="3" fill="#6ab04c" opacity=".8"/><circle cx="-3" cy="-14" r="2" fill="#4a7a3a"/>'},
+ tomb:{sc:'cemetery',y:'g',n:'Надгробие',s:'<g transform="rotate(-8)"><path d="M-9 0V-18Q-9-29 0-29Q9-29 9-18V0z" fill="#cfc8e0" stroke="#08040f" stroke-width="2"/><path d="M0-23v9M-3.5-19.5h7" stroke="#08040f" stroke-width="2"/></g>'},
+ deadtree:{sc:'cemetery',y:'g',n:'Кривое дерево',s:'<path d="M0 0C-3-14 4-22 0-34M0-22C-8-26-12-30-13-38M0-26C8-30 10-34 13-43" stroke="#08040f" stroke-width="3.5" fill="none" stroke-linecap="round"/>'},
+ skull:{sc:'cemetery',y:'g',n:'Череп',s:'<circle cy="-10" r="8" fill="#f1ecf8" stroke="#08040f" stroke-width="2"/><rect x="-4" y="-4" width="8" height="5" fill="#f1ecf8" stroke="#08040f" stroke-width="2"/><circle cx="-3" cy="-11" r="2.2" fill="#08040f"/><circle cx="3" cy="-11" r="2.2" fill="#08040f"/>'},
+ bat:{sc:'cemetery,cave',y:'s',n:'Летучая мышь',s:'<g class="fl"><path d="M0 0Q-6-8-16-4Q-12 0-10 3Q-6-2-3 3L0-2L3 3Q6-2 10 3Q12 0 16-4Q6-8 0 0z" fill="#150c24" stroke="#8a6ac0" stroke-width="1.2"/></g>'},
+ stalagmite:{sc:'cave',y:'g',n:'Сталагмит',s:'<path d="M-9 0L-2-30L2-30L9 0z" fill="#3a3f6a"/><path d="M-2-30L0-10" stroke="#8fa8ff" stroke-opacity=".5"/>'},
+ stalactite:{sc:'cave',y:'s',n:'Сталактит',s:'<path d="M-8-14H8L1 16H-1z" fill="#3a3f6a"/><circle cx="0" cy="19" r="1.8" fill="#5ef0d0" class="sp"/>'},
+ puddle:{sc:'cave',y:'g',n:'Светящаяся лужа',s:'<ellipse cy="-2" rx="18" ry="5" fill="#2fd0c0" opacity=".55" class="sp"/><ellipse cy="-2" rx="11" ry="3" fill="#c8fff0" opacity=".6"/>'}};
+const inScene=(it,sc)=>it.sc=='*'||it.sc.split(',').includes(sc);
+const G2=[['gSky','#0e1a3a','#1d5048'],['libW','#2e1a10','#140a06'],['spc','#0a0626','#2c1566'],['pl','#46d6a0','#1d7a6a'],['frW','#dcf0ea','#86aaa4'],['cemS','#160a2c','#3c2060'],['cvS','#080b1a','#1a0c30']];
+function shelf(x0,y){let o=`<rect x="${x0}" y="${y}" width="52" height="3" fill="#4a2e1c"/>`,x=x0+2;for(let i=0;i<12;i++){const w=4+hash(i+x0+y,5),h=18+hash(i*3+y,14);if(x+w>x0+51)break;o+=`<rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${BK[hash(i+y,7)]}"/>`;x+=w+1}return o}
+const SC={
+ garden:{n:'Сад',e:'🌿',bg:()=>`<rect width="200" height="240" fill="url(#gSky)"/><circle cx="150" cy="34" r="11" fill="#f5efd0" opacity=".9"/>`+[20,60,100,140,175].map((x,i)=>`<ellipse cx="${x}" cy="${150+hash(i,20)}" rx="${26+hash(i+2,14)}" ry="${40+hash(i+4,20)}" fill="#0b2a24"/>`).join('')+`<path d="M0 180Q50 164 100 178T200 170V240H0z" fill="#0c3022"/><path d="M0 200Q100 190 200 200V240H0z" fill="#14502e"/>`+Array.from({length:18},(_,i)=>`<path d="M${i*11+3} 214l-2-8M${i*11+3} 214l2-9" stroke="#2f9d5a" stroke-width="1.4"/>`).join('')+`<ellipse cx="100" cy="202" rx="44" ry="6" fill="#3a2418"/><ellipse cx="100" cy="200.5" rx="44" ry="5" fill="#4d3222"/>`},
+ lab:{n:'Лаборатория',e:'🧪',bg:()=>labBg()},
+ library:{n:'Библиотека',e:'📚',bg:()=>`<rect width="200" height="240" fill="url(#libW)"/>`+[40,80,120,160].map(y=>shelf(0,y)+shelf(148,y)).join('')+`<path d="M70 120V62Q70 30 100 30Q130 30 130 62V120z" fill="#14204a" stroke="#4a2e1c" stroke-width="4"/><circle cx="112" cy="60" r="8" fill="#f5efd0"/><circle cx="84" cy="50" r="1.2" fill="#fff"/><circle cx="90" cy="84" r="1" fill="#fff"/><rect y="200" width="200" height="40" fill="#6b4428"/><rect y="200" width="200" height="4" fill="#8a5a34"/><ellipse cx="100" cy="201" rx="40" ry="5" fill="#3a2418"/>`},
+ planet:{n:'Планета',e:'🪐',bg:()=>`<rect width="200" height="240" fill="url(#spc)"/>`+Array.from({length:26},(_,i)=>`<circle cx="${hash(i,200)}" cy="${hash(i+9,160)}" r="${.6+hash(i+3,3)*.4}" fill="#fff"${i%3?'':' class="sp"'}/>`).join('')+`<circle cx="38" cy="50" r="15" fill="#ff9a5a"/><circle cx="33" cy="46" r="3" fill="#e0701a"/><ellipse cx="38" cy="50" rx="26" ry="5" fill="none" stroke="#ffd6a0" stroke-opacity=".6"/><circle cx="100" cy="342" r="142" fill="url(#pl)" stroke="#9ffff0" stroke-opacity=".5" stroke-width="2"/><ellipse cx="60" cy="226" rx="10" ry="3" fill="#1d7a6a"/><ellipse cx="146" cy="232" rx="14" ry="3.5" fill="#1d7a6a"/><ellipse cx="100" cy="205" rx="30" ry="3" fill="#1d7a6a" opacity=".5"/>`},
+ fridge:{n:'Холодильник',e:'🧊',bg:()=>`<rect width="200" height="240" fill="url(#frW)"/><rect width="12" height="240" fill="#000" opacity=".12"/><rect x="188" width="12" height="240" fill="#000" opacity=".12"/><ellipse cx="100" cy="0" rx="90" ry="40" fill="#fff" opacity=".6"/>`+[70,135].map(y=>`<rect y="${y}" width="200" height="4" fill="#fff" opacity=".7"/><rect y="${y+4}" width="200" height="6" fill="#000" opacity=".08"/>`).join('')+`<rect x="16" y="30" width="18" height="40" fill="#8aa7a2"/><rect x="150" y="38" width="26" height="32" rx="4" fill="#9ab5b0"/><rect x="24" y="96" width="30" height="39" rx="4" fill="#9ab5b0"/><circle cx="170" cy="120" r="14" fill="#8aa7a2"/><circle cx="22" cy="165" r="9" fill="#6ab04c" opacity=".55"/><circle cx="176" cy="190" r="11" fill="#4a7a3a" opacity=".5"/><circle cx="30" cy="40" r="5" fill="#6ab04c" opacity=".5"/><rect y="200" width="200" height="40" fill="#bcd9d3"/><rect y="200" width="200" height="4" fill="#fff"/><ellipse cx="100" cy="201" rx="40" ry="5" fill="#7a9a94"/>`},
+ cemetery:{n:'Кладбище',e:'🪦',bg:()=>`<rect width="200" height="240" fill="url(#cemS)"/><circle cx="140" cy="50" r="30" fill="#f5efd0" opacity=".12"/><circle cx="140" cy="50" r="20" fill="#f5efd0"/><circle cx="147" cy="45" r="4" fill="#d9d2b0"/><path d="M12 200V150C10 140 20 132 16 122M14 150C24 144 28 140 30 130M14 142C6 138 4 132 6 126" stroke="#05020c" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M120 190V170Q120 162 128 162Q136 162 136 170V190zM150 192V176Q150 170 156 170Q162 170 162 176V192z" fill="#0d0718"/>`+Array.from({length:21},(_,i)=>`<path d="M${i*10} 200V182L${i*10+3} 178L${i*10+6} 182V200z" fill="#05020c"/>`).join('')+`<ellipse cx="100" cy="196" rx="120" ry="10" fill="#fff" opacity=".08"/><path d="M0 206Q60 196 100 201T200 203V240H0z" fill="#1b1230"/><ellipse cx="100" cy="201" rx="40" ry="5" fill="#2a1a45"/>`},
+ cave:{n:'Пещера',e:'💎',bg:()=>`<rect width="200" height="240" fill="url(#cvS)"/>`+Array.from({length:9},(_,i)=>`<path d="M${i*25+hash(i,8)} 0h12L${i*25+6+hash(i,8)} ${20+hash(i+5,30)}z" fill="#1e2140"/>`).join('')+`<circle cx="22" cy="170" r="30" fill="#ff7fd8" opacity=".12" class="sp"/><path d="M10 200L14 160L20 150L26 165L30 200zM28 200L34 176L40 200z" fill="#ff7fd8" opacity=".85"/><circle cx="178" cy="165" r="30" fill="#5ef0d0" opacity=".12" class="sp"/><path d="M165 200L170 158L178 148L186 170L190 200z" fill="#5ef0d0" opacity=".85"/><path d="M0 205Q50 198 100 204T200 200V240H0z" fill="#1a1a30"/><ellipse cx="100" cy="228" rx="70" ry="8" fill="#2fd0c0" opacity=".3" class="sp"/><ellipse cx="100" cy="202" rx="42" ry="5" fill="#26264a"/>`}};
+const vis=p=>(p.dec||[]).filter(d=>ITEMS[d.k]&&d.x!=null&&inScene(ITEMS[d.k],p.sc||'garden'));
+const capOf=p=>Math.min(12,2+Math.floor((p.g||0)/10));
+const HOUR=3600000,blUntil=p=>Math.max(0,...Object.values(p.bw||{}))+HOUR,isBl=p=>blUntil(p)>Date.now();
+const ago=t=>{const m=Math.floor((Date.now()-t)/60000);return m<1?'только что':m<60?m+' мин назад':m<1440?Math.floor(m/60)+' ч назад':Math.floor(m/1440)+' дн назад'};
+function addLog(d,a,x){d.log=d.log||[];d.log.push(Object.assign({t:Date.now(),by:uid,bn:NAME,a},x));if(d.log.length>15)d.log=d.log.slice(-15)}
+const logTxt=x=>{const w=esc(x.by===uid?'Я':(x.bn||nm(x.by)));return x.a=='b'?`<b>${w}</b> благословил(а) гриб ✨`:x.a=='m'?`🌟 Чудо! Гриб вырос до стадии «${ST[x.s]?ST[x.s][1]:''}»`:`<b>${w}</b> поставил(а) «${ITEMS[x.k]?ITEMS[x.k].n:'предмет'}»`};
+
+function scene(p,pid){
+  const g=p.g||0,si=p.sp||0,S=SP[si],s=stage(g),scn=p.sc||'garden';
+  let o='<svg viewBox="0 0 200 240"><defs><radialGradient id="bl"><stop offset="0" stop-color="#fff3a0" stop-opacity=".6"/><stop offset="1" stop-color="#fff3a0" stop-opacity="0"/></radialGradient><radialGradient id="gl"><stop offset="0" stop-color="'+S.glow+'" stop-opacity=".55"/><stop offset="1" stop-color="'+S.glow+'" stop-opacity="0"/></radialGradient></defs>'+SC[scn].bg();
+  if(g>=9)o+=`<circle cx="100" cy="${g>=65?120:150}" r="${g>=65?105:60+Math.min(40,g)}" fill="url(#gl)" class="sp"/>`;
+  if(s==0)for(let i=0;i<5;i++)o+=`<circle cx="${92+i*4}" cy="${199+(i%2)*2}" r="1.6" fill="${S.glow}" class="sp"/>`;
+  else if(s==1)o+=`<path d="M100 200C85 196 75 199 64 195M100 200C115 195 128 199 138 195" stroke="#e9e2f4" stroke-width="1.6" fill="none"/><circle cx="100" cy="200" r="3" fill="${S.glow}"/>`;
+  if(isBl(p)){o+='<circle cx="100" cy="140" r="118" fill="url(#bl)" class="sp"/>';[[58,100],[146,90],[100,38],[38,168],[166,158],[78,62],[130,60]].forEach((a,i)=>o+=`<path d="M${a[0]} ${a[1]-6}L${a[0]+1.8} ${a[1]-1.8}L${a[0]+6} ${a[1]}L${a[0]+1.8} ${a[1]+1.8}L${a[0]} ${a[1]+6}L${a[0]-1.8} ${a[1]+1.8}L${a[0]-6} ${a[1]}L${a[0]-1.8} ${a[1]-1.8}z" fill="#fff6b0" class="sp" style="animation-delay:-${i*.4}s"/>`)}
+  const nb=g>=85?6:g>=65?4:g>=50?2:g>=38?1:0;
+  for(let i=0;i<nb;i++){const b=BP[i];o+=`<g transform="translate(${b[0]} ${b[1]}) scale(${b[2]})">${mush(si,90,47,29)}</g>`}
+  if(g>=65)o+=`<g transform="translate(100 201)">${tree(si,g)}</g>`;
+  else if(s>=2){const k=Math.min(1,g/60);o+=`<g transform="translate(100 201)">${mush(si,6+k*84,7+k*40,5+k*24)}</g>`}
+  if(g>=20)for(let i=0;i<Math.min(7,Math.floor(g/10));i++)o+=`<circle cx="${FP[i][0]}" cy="${FP[i][1]}" r="1.8" fill="${S.glow}" class="sp" style="animation-delay:-${i*.5}s"/>`;
+  const items=vis(p).sort((a,b)=>a.y-b.y);
+  items.forEach(d=>o+=`<g class="it" data-id="${esc(d.id)}" transform="translate(${d.x} ${d.y}) scale(${SCL})"><circle cy="-10" r="20" fill="#fff" fill-opacity=".001"/>${d.id===sel?'<circle cy="-12" r="22" fill="none" stroke="#fff" stroke-opacity=".6" stroke-dasharray="3 3"/>':''}${ITEMS[d.k].s}</g>`);
+  const sd=items.find(d=>d.id===sel);
+  if(sd&&(pid===uid||sd.by===uid))o+=`<g data-del="${esc(sd.id)}" transform="translate(${Math.min(186,sd.x+16)} ${Math.max(12,sd.y-40)})"><circle r="13" fill="#fff" fill-opacity=".001"/><circle r="8.5" fill="#ff4d6d" stroke="#fff" stroke-width="1.2"/><path d="M-3-3l6 6M3-3l-6 6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>`;
+  return o+'</svg>';
+}
+function mini(p){return `<svg viewBox="-40 -85 80 92">${mush(p.sp||0,45,24,14)}</svg>`}
+function icon(k){return `<svg viewBox="-22 -52 44 66">${ITEMS[k].s}</svg>`}
+defs();
+
+let db=null,uid=null,plants={},names={},view=null,panel=null,sel=null,drag=null,pend=null,lp=null,user=null;
+const nm=id=>id===uid?'Я':(names[id]||'Друг');
+function toast(t){const e=$('#toast');e.textContent=t;e.className='on';clearTimeout(toast.t);toast.t=setTimeout(()=>e.className='',2600)}
+const btns=f=>Object.keys(ITEMS).filter(f).map(k=>`<button data-k="${k}" aria-label="${ITEMS[k].n}">${icon(k)}</button>`).join('');
+
+function render(){
+  if(!db||!uid||drag)return;
+  const pid=view&&plants[view]?view:uid;if(pid!==view)view=null;
+  const p=plants[pid],mine=pid===uid;let h='';
+  if(!p){
+    h=`<div class="card"><p class="m" style="font-size:60px;margin:0">🍄</p><p class="m">У тебя ещё нет гриба.<br>Посади споры: какой гриб вырастет, решит случай.</p><div class="row"><button class="btn" id="plant">Посадить споры</button></div></div>`;
+  }else{
+    const g=p.g||0,s=stage(g),nx=ST[s+1],sc=p.sc||'garden',v=vis(p),cap=capOf(p);
+    const pct=nx?Math.round((g-ST[s][0])/(nx[0]-ST[s][0])*100):100;
+    const left=COOL-(Date.now()-((p.w||{})[uid]||0)),bleft=HOUR-(Date.now()-((p.bw||{})[uid]||0));
+    const lcLeft=2+s-(p.lc||0),nxt=(Math.floor(g/10)+1)*10;
+    const bc=p.bc||0,bs=(isBl(p)?`<p class="chg">✨ Благословлён ещё ${Math.ceil((blUntil(p)-Date.now())/60000)} мин</p>`:'')+(bc>=3?'<p class="chg">🌟 Гриб заряжен: при следующем поливе 10% на чудо</p>':bc>0?`<p class="chg">Благословений: ${bc}/3</p>`:''),lg=(p.log||[]).length?'<h2 style="margin:18px 2px 0">Что происходило</h2><ul class="log">'+p.log.slice().reverse().slice(0,6).map(x=>`<li>${logTxt(x)} · ${ago(x.t)}</li>`).join('')+'</ul>':'';
+    let pn='';
+    if(panel=='deco')pn=`<p class="m" style="margin:12px 0 0">Мест: ${v.length}/${cap}${cap<12?'. Новое место при '+nxt+' 💧':''}<br>Зажми предмет на сцене и перетащи. Тапни по нему: появится ✕.</p><div class="pal"><div class="pl">Для любой локации</div>${btns(k=>ITEMS[k].sc=='*')}<div class="pl">Только для «${SC[sc].n}»</div>${btns(k=>ITEMS[k].sc!='*'&&inScene(ITEMS[k],sc))}</div>`;
+    if(panel=='loc'&&mine)pn=`<p class="m" style="margin:12px 0 0">${lcLeft>0?'Смен локации: '+lcLeft:'Смен не осталось. Новая откроется на следующей стадии'}</p><div class="pal" style="grid-template-columns:1fr 1fr">${Object.keys(SC).map(k=>`<button class="locb${k===sc?' on':''}" data-sc="${k}">${SC[k].e} ${SC[k].n}</button>`).join('')}</div>`;
+    h=`<div class="card"><div class="who">${mine?'Мой садик':'Садик: '+esc(nm(pid))} · ${SC[sc].e} ${SC[sc].n}</div>
+    <div class="stage">${scene(p,pid)}</div>
+    <div class="st">${ST[s][1]}</div><p class="sub">${SP[p.sp||0].n} · 💧 ${g}${nx?' · до «'+nx[1]+'»: '+(nx[0]-g):''}</p>
+    <div class="bar"><i style="width:${pct}%"></i></div>${bs}
+    <div class="row">${mine?`<button class="btn" id="water" ${left>0?'disabled':''}>${left>0?'Ещё '+Math.ceil(left/60000)+' мин':'💧 Полить'}</button>`:`<button class="btn" id="bless" ${bleft>0?'disabled':''}>${bleft>0?'Ещё '+Math.ceil(bleft/60000)+' мин':'✨ Благословить'}</button>`}</div>
+    <div class="row"><button class="btn alt" id="deco">🎀 Декор</button>${mine?'<button class="btn alt" id="loc">🖼 Локация</button>':''}</div>${pn}
+    ${mine?'':'<div class="row"><button class="btn alt" id="home">← В мой садик</button></div>'}${lg}</div>`;
+  }
+  const others=Object.keys(plants).filter(k=>k!==pid);
+  if(others.length)h+='<h2>Сад друзей: заходи в гости</h2><div class="tiles">'+others.map(k=>{const q=plants[k];return `<button class="tile" data-v="${esc(k)}">${mini(q)}<b>${isBl(q)?'✨ ':''}${esc(nm(k))}</b><small>${esc(SP[q.sp||0].n)} · 💧 ${q.g||0}</small></button>`}).join('')+'</div>';
+  else if(p)h+='<p class="m">Пока ты одна в саду. Нажми «Позвать друзей» вверху.</p>';
+  $('#app').innerHTML=h;
+}
+
+async function act(pid,fn){
+  try{
+    const ref=db.doc('mush/'+pid),s=await ref.get();if(!s.exists)return;
+    const d=JSON.parse(JSON.stringify(s.data())),r=fn(d);
+    if(r){toast(r);return}
+    await ref.set(d);
+  }catch(e){toast('Не получилось сохранить. Возможно, у тебя нет права редактировать этот садик.')}
+}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+$('#app').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!db)return;
+  const pid=view||uid;
+  if(b.id==='plant'){try{await db.doc('mush/'+uid).set({g:0,nm:NAME,sp:Math.floor(Math.random()*SP.length),sc:'garden',lc:0,w:{},dec:[],born:Date.now()})}catch(x){toast('Не удалось посадить')}}
+  else if(b.id==='water'){if(pid!==uid)return;act(uid,d=>{const w=d.w||{};if(Date.now()-(w[uid]||0)<COOL)return'Пока рано, грибу надо впитать воду';w[uid]=Date.now();d.w=w;d.g=(d.g||0)+1;toast('💧 Полито!');if((d.bc||0)>=3){d.bc=0;if(Math.random()<.1){const to=Math.min(10,stage(d.g)+2+Math.floor(Math.random()*2));d.g=Math.max(d.g,ST[to][0]);addLog(d,'m',{s:to});toast('🌟 Чудо! Гриб скакнул до стадии «'+ST[to][1]+'»')}}})}
+  else if(b.id==='bless'){if(pid===uid)return;act(pid,d=>{const w=d.bw||{};if(Date.now()-(w[uid]||0)<HOUR)return'Ты уже благословил(а) этот гриб, подожди немного';w[uid]=Date.now();d.bw=w;d.bc=(d.bc||0)+1;addLog(d,'b',{});toast('✨ Гриб благословлён!')})}
+  else if(b.id==='deco'){panel=panel=='deco'?null:'deco';render()}
+  else if(b.id==='loc'){panel=panel=='loc'?null:'loc';render()}
+  else if(b.id==='home'){view=null;sel=null;render()}
+  else if(b.dataset.sc){const to=b.dataset.sc;act(uid,d=>{const left=2+stage(d.g||0)-(d.lc||0);if(to===(d.sc||'garden'))return'Ты уже здесь';if(left<=0)return'Новая смена откроется на следующей стадии';d.sc=to;d.lc=(d.lc||0)+1;toast('Новая локация: '+SC[to].n+'. Предметы другой локации спрятаны, вернутся вместе с ней')})}
+  else if(b.dataset.k){const k=b.dataset.k;act(pid,d=>{const v=vis(d);if(v.length>=capOf(d))return capOf(d)>=12?'Больше нельзя':'Все места заняты. Новое откроется при '+(Math.floor((d.g||0)/10)+1)*10+' 💧';if(pid!==uid&&v.filter(x=>x.by===uid).length>=1)return'Другу можно оставить один предмет';const id=Math.random().toString(36).slice(2,8),y=ITEMS[k].y=='s'?rnd(30,110):rnd(GY,232);d.dec=(d.dec||[]);d.dec.push({id,k,x:+(Math.random()<.5?rnd(18,62):rnd(138,182)).toFixed(1),y:+y.toFixed(1),by:uid});addLog(d,'i',{k});sel=id;toast('Зажми и перетащи на место')})}
+  else if(b.dataset.v){view=b.dataset.v;panel=null;sel=null;window.scrollTo(0,0);render()}
+});
+const pt=(svg,e)=>{const q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;return q.matrixTransform(svg.getScreenCTM().inverse())};
+$('#app').addEventListener('pointerdown',e=>{
+  const dl=e.target.closest('[data-del]');
+  if(dl){const id=dl.dataset.del;sel=null;act(view||uid,d=>{d.dec=(d.dec||[]).filter(x=>x.id!==id)});return}
+  const it=e.target.closest('.it');
+  if(!it){if(sel&&e.target.closest('.stage')){sel=null;render()}return}
+  const pid=view||uid,x=((plants[pid]||{}).dec||[]).find(q=>q.id===it.dataset.id);
+  if(!x)return;
+  if(!(pid===uid||x.by===uid)){toast('Это украшение друга, двигать его может только он');return}
+  pend={id:x.id,it,svg:it.ownerSVGElement,sx:e.clientX,sy:e.clientY};
+  lp=setTimeout(()=>{drag=pend;pend=null;if(navigator.vibrate)navigator.vibrate(15);it.setAttribute('transform',it.getAttribute('transform').replace(/scale\([^)]*\)/,'scale('+SCL*1.3+')'))},350);
+});
+addEventListener('pointermove',e=>{
+  if(drag){const p=pt(drag.svg,e);drag.x=Math.max(8,Math.min(192,p.x));drag.y=Math.max(22,Math.min(238,p.y+14));drag.it.setAttribute('transform',`translate(${drag.x} ${drag.y}) scale(${SCL*1.3})`);e.preventDefault()}
+  else if(pend&&Math.hypot(e.clientX-pend.sx,e.clientY-pend.sy)>10){clearTimeout(lp);pend=null}
+});
+function endPtr(){
+  clearTimeout(lp);
+  if(drag){const d=drag;drag=null;if(d.x!=null)act(view||uid,s=>{const t=(s.dec||[]).find(q=>q.id===d.id);if(!t)return'Предмет уже убран';t.x=+d.x.toFixed(1);t.y=+d.y.toFixed(1)}).then(render);else render()}
+  else if(pend){sel=sel===pend.id?null:pend.id;pend=null;render()}
+}
+addEventListener('pointerup',endPtr);addEventListener('pointercancel',endPtr);
+addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+$('#app').addEventListener('contextmenu',e=>{if(e.target.closest('.stage'))e.preventDefault()});
+
+function loadNames(){Object.keys(plants).forEach(k=>{if(k!==uid&&plants[k].nm)names[k]=plants[k].nm})}
+(async()=>{
+  const tg=window.Telegram&&window.Telegram.WebApp;
+  if(tg){try{tg.ready();tg.expand();tg.setHeaderColor('#070b16');tg.setBackgroundColor('#070b16')}catch(e){}}
+  const idu=tg&&tg.initDataUnsafe,u=idu&&idu.user;
+  if(u){uid=String(u.id);NAME=u.first_name||'Друг'}
+  else{try{uid=localStorage.getItem('uid')}catch(e){}if(!uid){uid='d'+Math.random().toString(36).slice(2,9);try{localStorage.setItem('uid',uid)}catch(e){}}}
+  let sp=idu&&idu.start_param;try{if(sp)localStorage.setItem('chat',sp);else sp=localStorage.getItem('chat')}catch(e){}
+  CHAT=sp||('g'+uid);
+  if(!CFG.URL||!CFG.KEY||!window.supabase){$('#app').innerHTML='<p class="m">Игра ещё не подключена к базе данных. Заполни CFG в начале скрипта (см. README).</p>';return}
+  const sb=window.supabase.createClient(CFG.URL,CFG.KEY);
+  db={
+    doc:path=>{const id=path.split('/')[1];return{
+      async get(){const r=await sb.from('mush').select('data').eq('chat',CHAT).eq('uid',id).maybeSingle();if(r.error)throw r.error;return{exists:!!r.data,data:()=>r.data&&r.data.data}},
+      async set(v){const r=await sb.from('mush').upsert({chat:CHAT,uid:id,data:v,updated:new Date().toISOString()});if(r.error)throw r.error}}},
+    collection:()=>({onSnapshot(cb,err){
+      const load=async()=>{const r=await sb.from('mush').select('uid,data').eq('chat',CHAT);if(r.error){if(err)err(r.error);return}cb({docs:r.data.map(x=>({id:x.uid,data:()=>x.data}))})};
+      load();setInterval(load,15000);
+      try{sb.channel('m-'+CHAT).on('postgres_changes',{event:'*',schema:'public',table:'mush',filter:'chat=eq.'+CHAT},load).subscribe()}catch(e){}}})};
+  const inv=$('#inv');inv.hidden=false;
+  inv.onclick=()=>{const link=(CFG.BOT_LINK||location.href.split('#')[0])+(CFG.BOT_LINK?'?startapp='+encodeURIComponent(CHAT):''),url='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Заходи в мой грибной мирок 🍄');if(tg)tg.openTelegramLink(url);else window.open(url,'_blank')};
+  db.collection('mush').onSnapshot(snap=>{plants={};snap.docs.forEach(d=>plants[d.id]=d.data());loadNames();render()},()=>{$('#app').innerHTML='<p class="m">Не удалось загрузить садик. Проверь настройки базы.</p>'});
+  setInterval(render,60000);
+})();
+</script></body></html>
