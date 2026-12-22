@@ -3,7 +3,7 @@
 <meta name="claude:search" content="Мобильная игра про выращивание странного инопланетного гриба. Гриб растёт через одиннадцать стадий и становится деревом. Можно выбирать место действия: сад, лаборатория, библиотека, маленькая планета, холодильник с плесенью, кладбище, пещера. Декор перетаскивается пальцем. Друзья заходят в гости и поливают. Похожа на ёлочку из ВКонтакте.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Russo+One&display=swap">
 <style>
 :root{color-scheme:dark;--card:#101a2e;--ink:#eaf4ff;--mute:#7f97bd;--a:#5ef0d0;--a2:#7a5cff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -284,12 +284,12 @@ function loadNames(){Object.keys(plants).forEach(k=>{if(k!==uid&&plants[k].nm)na
       async get(){const r=await sb.from('mush').select('data').eq('chat',CHAT).eq('uid',id).maybeSingle();if(r.error)throw r.error;return{exists:!!r.data,data:()=>r.data&&r.data.data}},
       async set(v){const r=await sb.from('mush').upsert({chat:CHAT,uid:id,data:v,updated:new Date().toISOString()});if(r.error)throw r.error}}},
     collection:()=>({onSnapshot(cb,err){
-      const load=async()=>{const r=await sb.from('mush').select('uid,data').eq('chat',CHAT);if(r.error){if(err)err(r.error);return}cb({docs:r.data.map(x=>({id:x.uid,data:()=>x.data}))})};
+      const load=async()=>{try{const r=await sb.from('mush').select('uid,data').eq('chat',CHAT);if(r.error){if(err)err(r.error);return}cb({docs:r.data.map(x=>({id:x.uid,data:()=>x.data}))})}catch(e){if(err)err(e)}};
       load();setInterval(load,15000);
       try{sb.channel('m-'+CHAT).on('postgres_changes',{event:'*',schema:'public',table:'mush',filter:'chat=eq.'+CHAT},load).subscribe()}catch(e){}}})};
   const inv=$('#inv');inv.hidden=false;
   inv.onclick=()=>{const link=(CFG.BOT_LINK||location.href.split('#')[0])+(CFG.BOT_LINK?'?startapp='+encodeURIComponent(CHAT):''),url='https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent('Заходи в мой грибной мирок 🍄');if(tg)tg.openTelegramLink(url);else window.open(url,'_blank')};
-  db.collection('mush').onSnapshot(snap=>{plants={};snap.docs.forEach(d=>plants[d.id]=d.data());loadNames();render()},()=>{$('#app').innerHTML='<p class="m">Не удалось загрузить садик. Проверь настройки базы.</p>'});
+  db.collection('mush').onSnapshot(snap=>{plants={};snap.docs.forEach(d=>plants[d.id]=d.data());loadNames();render()},e=>{$('#app').innerHTML='<p class="m">Не удалось загрузить садик.<br><small>'+esc(String((e&&(e.message||e.details))||e))+'</small></p>'});
   setInterval(render,60000);
 })();
 </script></body></html>
